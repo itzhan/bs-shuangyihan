@@ -1,0 +1,97 @@
+<script setup lang="ts">
+import { computed, reactive } from 'vue';
+import { loginModuleRecord } from '@/constants/app';
+import { useAuthStore } from '@/store/modules/auth';
+import { useRouterPush } from '@/hooks/common/router';
+import { useFormRules, useNaiveForm } from '@/hooks/common/form';
+import { $t } from '@/locales';
+
+defineOptions({
+  name: 'PwdLogin'
+});
+
+const authStore = useAuthStore();
+const { toggleLoginModule } = useRouterPush();
+const { formRef, validate } = useNaiveForm();
+
+interface FormModel {
+  userName: string;
+  password: string;
+}
+
+const model: FormModel = reactive({
+  userName: 'admin',
+  password: '123456'
+});
+
+const rules = computed<Record<keyof FormModel, App.Global.FormRule[]>>(() => {
+  const { formRules } = useFormRules();
+
+  return {
+    userName: formRules.userName,
+    password: formRules.pwd
+  };
+});
+
+async function handleSubmit() {
+  await validate();
+  await authStore.login(model.userName, model.password);
+}
+
+type AccountKey = 'admin' | 'manager';
+
+interface Account {
+  key: AccountKey;
+  label: string;
+  userName: string;
+  password: string;
+}
+
+const accounts = computed<Account[]>(() => [
+  {
+    key: 'admin',
+    label: '管理员',
+    userName: 'admin',
+    password: '123456'
+  },
+  {
+    key: 'manager',
+    label: '活动经理',
+    userName: 'manager',
+    password: '123456'
+  }
+]);
+
+async function handleAccountLogin(account: Account) {
+  await authStore.login(account.userName, account.password);
+}
+</script>
+
+<template>
+  <NForm ref="formRef" :model="model" :rules="rules" size="large" :show-label="false" @keyup.enter="handleSubmit">
+    <NFormItem path="userName">
+      <NInput v-model:value="model.userName" :placeholder="$t('page.login.common.userNamePlaceholder')" />
+    </NFormItem>
+    <NFormItem path="password">
+      <NInput
+        v-model:value="model.password"
+        type="password"
+        show-password-on="click"
+        :placeholder="$t('page.login.common.passwordPlaceholder')"
+      />
+    </NFormItem>
+    <NSpace vertical :size="24">
+      <NButton type="primary" size="large" round block :loading="authStore.loginLoading" @click="handleSubmit">
+        {{ $t('common.confirm') }}
+      </NButton>
+      <NDivider class="text-14px text-#666 !m-0">快捷登录</NDivider>
+      <div class="flex-center gap-12px">
+        <NButton v-for="item in accounts" :key="item.key" type="primary" @click="handleAccountLogin(item)">
+          {{ item.label }}
+        </NButton>
+      </div>
+    </NSpace>
+  </NForm>
+</template>
+
+<style scoped></style>

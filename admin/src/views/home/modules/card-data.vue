@@ -1,0 +1,115 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { createReusableTemplate } from '@vueuse/core';
+import { useThemeStore } from '@/store/modules/theme';
+import { $t } from '@/locales';
+
+defineOptions({
+  name: 'CardData'
+});
+
+interface CardData {
+  key: string;
+  title: string;
+  value: number;
+  unit: string;
+  color: {
+    start: string;
+    end: string;
+  };
+  icon: string;
+}
+
+const cardData = computed<CardData[]>(() => [
+  {
+    key: 'volunteerCount',
+    title: $t('page.home.visitCount'),
+    value: 14,
+    unit: '人',
+    color: {
+      start: '#34d399',
+      end: '#059669'
+    },
+    icon: 'mdi:account-group'
+  },
+  {
+    key: 'serviceHours',
+    title: $t('page.home.turnover'),
+    value: 264,
+    unit: 'h',
+    color: {
+      start: '#60a5fa',
+      end: '#2563eb'
+    },
+    icon: 'mdi:clock-outline'
+  },
+  {
+    key: 'activityCount',
+    title: $t('page.home.dealCount'),
+    value: 30,
+    unit: '场',
+    color: {
+      start: '#f472b6',
+      end: '#db2777'
+    },
+    icon: 'mdi:calendar-check'
+  },
+  {
+    key: 'registrationCount',
+    title: $t('page.home.message'),
+    value: 43,
+    unit: '条',
+    color: {
+      start: '#fbbf24',
+      end: '#d97706'
+    },
+    icon: 'mdi:clipboard-list'
+  }
+]);
+
+interface GradientBgProps {
+  gradientColor: string;
+}
+
+const [DefineGradientBg, GradientBg] = createReusableTemplate<GradientBgProps>();
+
+const themeStore = useThemeStore();
+
+function getGradientColor(color: CardData['color']) {
+  return `linear-gradient(to bottom right, ${color.start}, ${color.end})`;
+}
+</script>
+
+<template>
+  <NCard :bordered="false" size="small" class="card-wrapper">
+    <!-- define component start: GradientBg -->
+    <DefineGradientBg v-slot="{ $slots, gradientColor }">
+      <div
+        class="px-16px pb-4px pt-8px text-white"
+        :style="{ backgroundImage: gradientColor, borderRadius: themeStore.themeRadius + 'px' }"
+      >
+        <component :is="$slots.default" />
+      </div>
+    </DefineGradientBg>
+    <!-- define component end: GradientBg -->
+
+    <NGrid cols="s:1 m:2 l:4" responsive="screen" :x-gap="16" :y-gap="16">
+      <NGi v-for="item in cardData" :key="item.key">
+        <GradientBg :gradient-color="getGradientColor(item.color)" class="flex-1">
+          <h3 class="text-16px">{{ item.title }}</h3>
+          <div class="flex justify-between pt-12px">
+            <SvgIcon :icon="item.icon" class="text-32px" />
+            <CountTo
+              :prefix="item.unit"
+              :start-value="1"
+              :end-value="item.value"
+              class="text-30px text-white dark:text-dark"
+            />
+          </div>
+        </GradientBg>
+      </NGi>
+    </NGrid>
+  </NCard>
+</template>
+
+<style scoped></style>
